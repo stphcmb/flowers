@@ -12,9 +12,18 @@ enum LoginItem {
 
     static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
+    /// `swift run` produces a bare executable, not an app bundle, and
+    /// SMAppService will happily register it — which is how two stale debug
+    /// binaries ended up launching at every login alongside the real app.
+    /// Only a real .app bundle is allowed to touch the login item.
+    private static var isAppBundle: Bool {
+        Bundle.main.bundleURL.pathExtension == "app"
+    }
+
     /// Registering while already registered throws on some macOS versions,
     /// hence the status guards rather than a blind call.
     static func setEnabled(_ enabled: Bool) {
+        guard isAppBundle else { return }
         do {
             if enabled {
                 guard SMAppService.mainApp.status != .enabled else { return }
@@ -35,6 +44,7 @@ enum LoginItem {
     /// re-armed for the new one. Within one location it stays a one-shot:
     /// turning it off (here or in System Settings) is never overridden.
     static func applyDefaultForCurrentBundle() {
+        guard isAppBundle else { return }
         let path = Bundle.main.bundlePath
         guard UserDefaults.standard.string(forKey: appliedPathKey) != path else { return }
         UserDefaults.standard.set(path, forKey: appliedPathKey)
