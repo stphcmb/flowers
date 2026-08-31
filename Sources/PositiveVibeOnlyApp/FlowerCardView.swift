@@ -151,14 +151,19 @@ struct CardContentView: View {
                     .buttonStyle(.plain)
                 }
 
-                Text(versionLine)
-                    .font(.custom("Karla", size: 8.5))
-                    .tracking(0.4)
-                    .foregroundColor(muted.opacity(0.4))
             }
             .padding(.top, 22)
             .padding(.horizontal, 28)
-            .padding(.bottom, 36)
+            .padding(.bottom, 14)
+
+            // Out of the reading stack and down onto the bottom curve: a
+            // build stamp, not content. Small enough to notice only when
+            // looked for.
+            Text(versionLine)
+                .font(.custom("Karla", size: 7))
+                .tracking(0.4)
+                .foregroundColor(muted.opacity(0.35))
+                .padding(.bottom, 16)
         }
         .frame(width: CardMetrics.width)
         .fixedSize(horizontal: false, vertical: true)
