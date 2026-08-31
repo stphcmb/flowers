@@ -376,7 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// grip, edge drag) read as fiddly on something meant to be glanced at,
     /// so the size is a choice made once in the menu, not a manipulation.
     private func cardSizeMenuItem() -> NSMenuItem {
-        let sizes: [(String, CGFloat)] = [("Small", 0.8), ("Medium", 1.0), ("Large", 1.3)]
+        let sizes: [(String, CGFloat)] = [("Small", 0.8), ("Medium", CardScaleState.defaultScale), ("Large", 1.3)]
         let submenu = NSMenu()
         for (title, value) in sizes {
             let item = NSMenuItem(title: title, action: #selector(setCardSize(_:)), keyEquivalent: "")

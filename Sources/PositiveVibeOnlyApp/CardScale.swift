@@ -23,11 +23,17 @@ final class CardScaleState: ObservableObject {
         }
     }
 
+    /// A hair over Medium: Large (1.3) reads as oversized on a laptop
+    /// screen, and plain Medium was the size that had the type looking
+    /// small. This is 80% of Large, and `cardSizeMenuItem` calls it Medium
+    /// so the default is a size with a name.
+    static let defaultScale: CGFloat = 1.04
+
     init() {
         // 0 is also what an unset key returns, which is the same answer as
-        // "no stored size": start at 1.
+        // "no stored size": start at the default.
         let stored = UserDefaults.standard.double(forKey: Self.key)
-        scale = stored > 0 ? Self.clamped(CGFloat(stored)) : 1
+        scale = stored > 0 ? Self.clamped(CGFloat(stored)) : Self.defaultScale
     }
 
     static func clamped(_ value: CGFloat) -> CGFloat {
