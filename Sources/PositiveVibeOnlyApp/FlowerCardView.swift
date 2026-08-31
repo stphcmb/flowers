@@ -1,8 +1,8 @@
 import SwiftUI
 import PositiveVibeOnlyCore
 
-/// The centre card: a disc — the flower's own centre — with two crisply
-/// separated sections. The header band — tinted with the
+/// The centre card, per the 6a mock: an arch (domed top, rounded bottom)
+/// with two crisply separated sections. The header band — tinted with the
 /// day's flower colour — carries the caps greeting/date line, the flower
 /// name (with its Vietnamese annotation), and the meaning. The cream body
 /// below carries quote + author, the compliment, and a "TODAY" labelled
@@ -47,28 +47,18 @@ struct CardContentView: View {
     }
     private var glowColor: Color { Color(hex: bloomSpec.outerColorHex).opacity(isDark ? 0.5 : 0.38) }
 
-    // The centre disc. Fixed, not content-driven: a flower's centre is a
-    // constant part of the bloom, and a card that changed size with the
-    // quote read as a balloon. 380 leaves ~110pt of every petal showing
-    // past its edge (tips reach 300 from centre), so the bloom still reads
-    // as a flower rather than a plate with petals behind it.
-    private let diameter: CGFloat = 380
+    private var arch: ArchShape { ArchShape(topRadiusY: 96, bottomRadius: 48) }
 
-    // Per-block wrap widths, each a chord of the disc at that block's own
-    // height: narrow at the top curve (header), widest across the middle
-    // (quote), narrowing again toward the bottom (prompt). Kept ~20pt
-    // inside the true chord so descenders never touch the rim.
-    private let headerTextWidth: CGFloat = 208
-    private let quoteTextWidth: CGFloat = 300
-    private let complimentTextWidth: CGFloat = 276
-    private let promptTextWidth: CGFloat = 244
+    // Must track the .padding(.horizontal:) values on the two sections below.
+    private let headerTextWidth = CardMetrics.textWidth(padding: 24)
+    private let bodyTextWidth = CardMetrics.textWidth(padding: 28)
 
     /// Small-caps section label, the mock's letterspaced style.
     private func capsText(_ s: String) -> Text {
         Text(s.uppercased())
-            .font(.custom("Karla", size: 8.5))
+            .font(.custom("Karla", size: 9.5))
             .fontWeight(.medium)
-            .tracking(2)
+            .tracking(2.2)
     }
 
     private var headerDateLine: String {
@@ -82,7 +72,7 @@ struct CardContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             // ── Header band ──
-            VStack(spacing: 5) {
+            VStack(spacing: 7) {
                 capsText(headerDateLine)
                     .foregroundColor(secondary)
                 if let flower = greeting.flower {
@@ -90,80 +80,64 @@ struct CardContentView: View {
                     // stays glued to the name; single line, scaling down
                     // rather than wrapping.
                     (Text(flower.name)
-                        .font(.custom("Fraunces", size: 26))
+                        .font(.custom("Fraunces", size: 30))
                         .tracking(-0.5)
                         .foregroundColor(primary)
                      + Text(flower.nameVi.map { " (\($0))" } ?? "")
-                        .font(.custom("Fraunces", size: 11.5))
+                        .font(.custom("Fraunces", size: 13))
                         .italic()
                         .foregroundColor(secondary))
                         .lineLimit(1)
                         .minimumScaleFactor(0.55)
                         .allowsTightening(true)
-                    Text(flower.meaning.noWidow(font: CardFont.fraunces(11.5), width: headerTextWidth))
-                        .font(.custom("Fraunces", size: 11.5))
+                    Text(flower.meaning.noWidow(font: CardFont.fraunces(13.5), width: headerTextWidth))
+                        .font(.custom("Fraunces", size: 13.5))
                         .italic()
                         .foregroundColor(secondary)
                         .multilineTextAlignment(.center)
                         .lineSpacing(2.5)
                 }
             }
-            .frame(width: headerTextWidth)
-            .padding(.top, 34)
-            .padding(.bottom, 14)
+            .padding(.top, 46)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 20)
             .frame(maxWidth: .infinity)
             .background(headerTint)
 
             // ── Body ──
-            // One text per card, not three. Stacking quote + compliment +
-            // prompt inside a 380pt disc crowded the centre and pushed the
-            // reading against the petals; `greeting.focus` picks which one this
-            // hour shows. The other two are still drawn and still
-            // deterministic — see GreetingFocus.
-            VStack(spacing: 12) {
-                switch greeting.focus {
-                case .quote:
-                    VStack(spacing: 4) {
-                        Text("\u{201C}\(greeting.quote.text)\u{201D}".noWidow(font: CardFont.fraunces(16), width: quoteTextWidth))
-                            .font(.custom("Fraunces", size: 16))
-                            .italic()
-                            .fontWeight(.semibold)
-                            .foregroundColor(primary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3.5)
-                        capsText(greeting.quote.author)
-                            .foregroundColor(muted)
-                    }
-                    .frame(width: quoteTextWidth)
-
-                case .compliment:
-                    // Sized up from 12pt: alone on the card it is the thing you
-                    // came to read, and at 12 it looked like a caption for
-                    // something that was no longer above it.
-                    Text(greeting.compliment.noWidow(font: CardFont.karla(15), width: quoteTextWidth))
-                        .font(.custom("Karla", size: 15))
-                        .tracking(0.2)
+            VStack(spacing: 17) {
+                VStack(spacing: 5) {
+                    Text("\u{201C}\(greeting.quote.text)\u{201D}".noWidow(font: CardFont.fraunces(19), width: bodyTextWidth))
+                        .font(.custom("Fraunces", size: 19))
+                        .italic()
+                        .fontWeight(.semibold)
                         .foregroundColor(primary)
                         .multilineTextAlignment(.center)
-                        .lineSpacing(4)
-                        .frame(width: quoteTextWidth)
+                        .lineSpacing(3.5)
+                    capsText(greeting.quote.author)
+                        .foregroundColor(muted)
+                }
 
-                case .prompt:
-                    VStack(spacing: 5) {
-                        capsText("Today")
-                            .foregroundColor(secondary)
-                        Text(greeting.prompt.title.noWidow(font: CardFont.karla(14), width: complimentTextWidth))
-                            .font(.custom("Karla", size: 14))
-                            .foregroundColor(primary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                        Text(greeting.prompt.body.noWidow(font: CardFont.karla(11.5), width: complimentTextWidth))
-                            .font(.custom("Karla", size: 11.5))
-                            .foregroundColor(secondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(2.5)
-                    }
-                    .frame(width: complimentTextWidth)
+                Text(greeting.compliment.noWidow(font: CardFont.karla(13.5), width: bodyTextWidth))
+                    .font(.custom("Karla", size: 13.5))
+                    .tracking(0.2)
+                    .foregroundColor(primary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(2.5)
+
+                VStack(spacing: 5) {
+                    capsText("Today")
+                        .foregroundColor(secondary)
+                    Text(greeting.prompt.title.noWidow(font: CardFont.karla(12.5), width: bodyTextWidth))
+                        .font(.custom("Karla", size: 12.5))
+                        .foregroundColor(secondary)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2.5)
+                    Text(greeting.prompt.body.noWidow(font: CardFont.karla(11.5), width: bodyTextWidth))
+                        .font(.custom("Karla", size: 11.5))
+                        .foregroundColor(muted)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2.5)
                 }
 
                 if updateAvailable {
@@ -182,17 +156,15 @@ struct CardContentView: View {
                     .tracking(0.4)
                     .foregroundColor(muted.opacity(0.4))
             }
-            .padding(.top, 16)
-            .padding(.bottom, 26)
-            .frame(maxWidth: .infinity)
+            .padding(.top, 22)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 36)
         }
-        // Natural height regardless of the disc's proposal — without this
-        // the square frame below squeezes the text into truncation.
+        .frame(width: CardMetrics.width)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: diameter, height: diameter)
-        .clipShape(Circle())
+        .clipShape(arch)
         .background(
-            Circle()
+            arch
                 .fill(cardFill)
                 // Close-in tinted glow (no offset) melts the edge into the
                 // petals; the wider offset shadow below keeps the depth.
@@ -200,7 +172,7 @@ struct CardContentView: View {
                 .shadow(color: shadowColor, radius: 20, x: 0, y: 6)
         )
         .overlay(
-            Circle().stroke(rimGradient, lineWidth: 1.5)
+            arch.stroke(rimGradient, lineWidth: 1.5)
                 .allowsHitTesting(false)
         )
         // Two quiet controls in the dome, above the header text: refresh
@@ -331,7 +303,7 @@ struct GiftToast: View {
     }
 }
 
-/// The full popover content: today's bloom behind, the centre disc
+/// The full popover content: today's bloom behind, the arch card centred
 /// on top, authored in a 640x640 frame per the approved handoff spec and
 /// scaled as a whole by `scaleState` (the Card Size menu).
 struct FlowerCardView: View {
